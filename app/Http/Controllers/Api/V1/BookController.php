@@ -42,13 +42,13 @@ class BookController extends Controller
     }
 
     /**
-     * 書籍を登録する
+     * 書籍を登録する（登録者はトークンのユーザー）
      */
     public function store(BookStoreRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
-        $book = Book::create(collect($validated)->except('genres')->all());
+        $book = $request->user()->books()->create(collect($validated)->except('genres')->all());
         $book->genres()->sync($validated['genres']);
 
         $book->load('genres')->loadAvg('reviews', 'rating')->loadCount('reviews');
@@ -69,10 +69,12 @@ class BookController extends Controller
     }
 
     /**
-     * 書籍を更新する（基本機能は認証なしのため、登録者もリクエストの値で更新する）
+     * 書籍を更新する（所有者のみ）
      */
     public function update(BookUpdateRequest $request, Book $book): BookResource
     {
+        $this->authorize('update', $book);
+
         $validated = $request->validated();
 
         $book->update(collect($validated)->except('genres')->all());
@@ -88,6 +90,8 @@ class BookController extends Controller
      */
     public function destroy(Book $book): Response
     {
+        $this->authorize('delete', $book);
+
         $book->delete();
 
         return response()->noContent();
