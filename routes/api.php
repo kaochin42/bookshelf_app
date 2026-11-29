@@ -19,7 +19,16 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-// 公開API（基本機能は認証なし）
 Route::prefix('v1')->group(function () {
-    Route::apiResource('books', BookController::class)->names('api.v1.books');
+    // 公開（読み取り）
+    Route::apiResource('books', BookController::class)
+        ->only(['index', 'show'])
+        ->names('api.v1.books');
+
+    // 認証必須（書き込み）
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::apiResource('books', BookController::class)
+            ->only(['store', 'update', 'destroy'])
+            ->names('api.v1.books');
+    });
 });
