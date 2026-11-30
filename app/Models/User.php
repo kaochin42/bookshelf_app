@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -44,26 +45,31 @@ class User extends Authenticatable
         'password' => 'hashed',
     ];
 
-    public function books()
+    /** 登録した書籍 */
+    public function books(): HasMany
     {
         return $this->hasMany(Book::class);
     }
 
-    public function reviews()
+    /** 投稿したレビュー */
+    public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
     }
 
-    public function favoriteBooks()
+    /** お気に入りの書籍（多対多） */
+    public function favoriteBooks(): BelongsToMany
     {
         return $this->belongsToMany(Book::class, 'favorites')->withTimestamps();
     }
 
-    public function likedReviews()
+    /** いいねしたレビュー（多対多） */
+    public function likedReviews(): BelongsToMany
     {
         return $this->belongsToMany(Review::class, 'review_likes')->withTimestamps();
     }
 
+    /** 自分の読書計画 */
     public function readingPlans(): HasMany
     {
         return $this->hasMany(ReadingPlan::class);
