@@ -7,12 +7,12 @@ use Illuminate\Foundation\Http\FormRequest;
 class ReviewRequest extends FormRequest
 {
     // 認証はルートのauth、本人確認はPolicyで行う
-    public function authorize()
+    public function authorize(): bool
     {
         return true;
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             'rating' => ['required', 'integer', 'between:1,5'],
@@ -20,7 +20,7 @@ class ReviewRequest extends FormRequest
         ];
     }
 
-    public function attributes()
+    public function attributes(): array
     {
         return [
             'rating' => '評価',
@@ -28,7 +28,7 @@ class ReviewRequest extends FormRequest
         ];
     }
 
-    public function messages()
+    public function messages(): array
     {
         return [
             'rating.required' => '評価は必須です。',

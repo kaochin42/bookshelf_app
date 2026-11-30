@@ -8,12 +8,12 @@ use Illuminate\Validation\Rule;
 class GenreRequest extends FormRequest
 {
     // 認可はルートの auth で担保（Policyなし）
-    public function authorize()
+    public function authorize(): bool
     {
         return true;
     }
 
-    public function rules()
+    public function rules(): array
     {
         return [
             // 更新時のみ自身のレコードを一意性チェックから除外
@@ -26,14 +26,14 @@ class GenreRequest extends FormRequest
         ];
     }
 
-    public function attributes()
+    public function attributes(): array
     {
         return [
             'name' => 'ジャンル名',
         ];
     }
 
-    public function messages()
+    public function messages(): array
     {
         return [
             'name.required' => 'ジャンル名は必須です。',
