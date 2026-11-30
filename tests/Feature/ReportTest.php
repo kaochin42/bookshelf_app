@@ -166,6 +166,21 @@ class ReportTest extends TestCase
         $this->assertSame([5], $topBooks->pluck('rating')->all());
     }
 
+    /** 高評価書籍TOP5: 同じ秒に作られたレビューが複数あるときは、IDが大きい方を最新として扱う */
+    public function test_top_rated_books_use_larger_id_as_latest_when_created_at_is_same(): void
+    {
+        $user = User::factory()->create();
+        $book = Book::factory()->create(['title' => '同じ秒にレビューした本']);
+        $sameTime = now();
+        $this->createReview($user, $book, 2, ['created_at' => $sameTime]);
+        $this->createReview($user, $book, 5, ['created_at' => $sameTime]);
+
+        $topBooks = $this->fetchStats($user)['top_rated_books'];
+
+        $this->assertSame(['同じ秒にレビューした本'], $topBooks->pluck('title')->all());
+        $this->assertSame([5], $topBooks->pluck('rating')->all());
+    }
+
     /** ジャンル別評価傾向: ジャンルごとの件数と平均が、平均の高い順に並ぶ */
     public function test_genre_ratings_have_count_and_average_sorted_by_average(): void
     {
