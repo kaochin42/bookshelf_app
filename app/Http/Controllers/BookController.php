@@ -5,11 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BookRequest;
 use App\Models\Book;
 use App\Models\Genre;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * 書籍一覧（検索・ジャンル絞り込み・並び替え・10件/ページ）
+     *
+     * @param  Request  $request  keyword・genre・sort を含むクエリ
+     * @return View 書籍一覧画面
+     */
+    public function index(Request $request): View
     {
         $keyword = $request->query('keyword');
         $genreId = $request->query('genre');
@@ -39,14 +47,25 @@ class BookController extends Controller
         return view('books.index', compact('books', 'genres'));
     }
 
-    public function create()
+    /**
+     * 書籍登録画面（認証必須）
+     *
+     * @return View 書籍登録画面
+     */
+    public function create(): View
     {
         $genres = Genre::all();
 
         return view('books.create', compact('genres'));
     }
 
-    public function store(BookRequest $request)
+    /**
+     * 書籍登録（認証必須）
+     *
+     * @param  BookRequest  $request  検証済みの書籍情報とジャンル
+     * @return RedirectResponse 書籍詳細へのリダイレクト
+     */
+    public function store(BookRequest $request): RedirectResponse
     {
         $validated = $request->validated();
 
@@ -65,14 +84,26 @@ class BookController extends Controller
         return redirect()->route('books.show', $book)->with('success', '書籍を登録しました。');
     }
 
-    public function show(Book $book)
+    /**
+     * 書籍詳細（公開）
+     *
+     * @param  Book  $book  表示する書籍
+     * @return View 書籍詳細画面
+     */
+    public function show(Book $book): View
     {
         $book->load(['genres', 'reviews.user', 'reviews.likedByUsers']);
 
         return view('books.show', compact('book'));
     }
 
-    public function edit(Book $book)
+    /**
+     * 書籍編集画面（作成者のみ）
+     *
+     * @param  Book  $book  編集対象の書籍
+     * @return View 書籍編集画面
+     */
+    public function edit(Book $book): View
     {
         $this->authorize('update', $book);
 
@@ -82,7 +113,14 @@ class BookController extends Controller
         return view('books.edit', compact('book', 'genres'));
     }
 
-    public function update(BookRequest $request, Book $book)
+    /**
+     * 書籍更新（作成者のみ）
+     *
+     * @param  BookRequest  $request  検証済みの書籍情報とジャンル
+     * @param  Book  $book  更新対象の書籍
+     * @return RedirectResponse 書籍詳細へのリダイレクト
+     */
+    public function update(BookRequest $request, Book $book): RedirectResponse
     {
         $this->authorize('update', $book);
 
@@ -102,7 +140,13 @@ class BookController extends Controller
         return redirect()->route('books.show', $book)->with('success', '書籍情報を更新しました。');
     }
 
-    public function destroy(Book $book)
+    /**
+     * 書籍削除（作成者のみ）。関連データはcascadeで削除される
+     *
+     * @param  Book  $book  削除対象の書籍
+     * @return RedirectResponse 書籍一覧へのリダイレクト
+     */
+    public function destroy(Book $book): RedirectResponse
     {
         $this->authorize('delete', $book);
 
