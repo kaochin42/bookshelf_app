@@ -44,12 +44,12 @@ class ReportController extends Controller
     }
 
     /**
-     * 高評価書籍TOP5(4星以上)。同じ書籍は最新のレビューの評価を1回だけ使い、同点は書籍IDの昇順
+     * 高評価書籍TOP5(4星以上)。同じ書籍は最新のレビューの評価を1回だけ使い(同じ秒ならIDが大きい方を最新とする)、同点は書籍IDの昇順
      */
     private function topRatedBooks(Collection $reviews): Collection
     {
         return $reviews
-            ->sortByDesc('created_at')
+            ->sortBy([['created_at', 'desc'], ['id', 'desc']])
             ->unique('book_id')
             ->where('rating', '>=', 4)
             ->sortBy([['rating', 'desc'], ['book_id', 'asc']])
