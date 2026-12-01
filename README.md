@@ -179,6 +179,15 @@ http://localhost を開きます。
 | ランキング | `GET /ranking` | 不要 |
 | ログイン | `GET /login` | - |
 | 会員登録 | `GET /register` | - |
+| 書籍一覧の検索・絞り込み・並び替え | `GET /books?keyword=…&genre=…&sort=…`（sort は newest / oldest / rating / title） | 不要 |
+| 書籍登録・編集のISBN検索 | `GET /books/isbn/{isbn}`（JSONを返す。登録・編集画面から呼び出し） | 必要 |
+| マイ読書レポート | `GET /reports` | 必要 |
+| 読書計画一覧（状態で絞り込み） | `GET /reading-plans?status=…` | 必要 |
+| 読書計画作成 | `GET /reading-plans/create` | 必要 |
+| 読書計画編集 | `GET /reading-plans/{reading_plan}/edit` | 必要（所有者のみ・完了済みは403） |
+| 読書計画の読了・削除 | `POST /reading-plans/{reading_plan}/complete` / `DELETE /reading-plans/{reading_plan}` | 必要（所有者のみ） |
+| 通知一覧 | `GET /notifications` | 必要 |
+| 通知の既読化 | `POST /notifications/{id}/read` | 必要（自分の通知のみ） |
 
 ## APIエンドポイント一覧
 
