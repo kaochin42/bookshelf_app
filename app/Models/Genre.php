@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Genre extends Model
 {
@@ -11,7 +12,8 @@ class Genre extends Model
 
     protected $fillable = ['name'];
 
-    public function books()
+    /** このジャンルの書籍（多対多） */
+    public function books(): BelongsToMany
     {
         return $this->belongsToMany(Book::class)->withTimestamps();
     }

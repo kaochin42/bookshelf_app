@@ -3,10 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use Illuminate\Contracts\View\View;
 
 class RankingController extends Controller
 {
-    public function index()
+    /**
+     * 平均評価TOP10（同点はレビュー件数の多い順、さらにID順）
+     *
+     * @return View ランキング画面
+     */
+    public function index(): View
     {
         $rankedBooks = Book::withAvg('reviews', 'rating')
             ->withCount('reviews')
