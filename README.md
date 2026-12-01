@@ -338,6 +338,9 @@ erDiagram
     books ||--o{ book_genre : "分類される"
     genres ||--o{ book_genre : "分類する"
     reviews ||--o{ review_likes : "いいねされる"
+    users ||--o{ reading_plans : "計画する"
+    books ||--o{ reading_plans : "計画される"
+    users ||--o{ notifications : "通知を受け取る"
 
     users {
         bigint id PK
@@ -354,7 +357,7 @@ erDiagram
         string title
         string author
         string isbn UK "13桁"
-        date published_date
+        date published_date "nullable"
         text description "nullable"
         string image_url "nullable"
         bigint user_id FK
@@ -381,10 +384,28 @@ erDiagram
         bigint user_id FK
         bigint review_id FK
     }
+        reading_plans {
+        bigint id PK
+        bigint user_id FK
+        bigint book_id FK
+        date target_date
+        string status "in_progress / completed / expired"
+        date completed_at "nullable"
+    }
+    notifications {
+        char id PK "uuid"
+        string type
+        string notifiable_type
+        bigint notifiable_id
+        text data "timing・title・body"
+        timestamp read_at "nullable"
+    }
 ```
 
 - `book_genre` は (book_id, genre_id)、`favorites` は (user_id, book_id)、`review_likes` は (user_id, review_id) の組み合わせが一意です。
 - 書籍を削除すると、紐付くレビュー・お気に入り・ジャンル紐付けも削除されます。レビューを削除すると、紐付くいいねも削除されます。
+- 書籍を削除すると、紐付く読書計画も削除されます。ユーザーを削除した場合も、そのユーザーの読書計画が削除されます。
+- `notifications` と `personal_access_tokens`（Sanctumのトークン）は、Laravel標準のテーブルです。
 
 ## 作成者
 
