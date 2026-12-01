@@ -191,18 +191,39 @@ http://localhost を開きます。
 
 ## APIエンドポイント一覧
 
-ベースURL: `http://localhost/api/v1`（基本機能では認証なし）
+ベースURL: `http://localhost/api/v1`
 
-| メソッド | パス | 概要 | 成功時 |
-|---|---|---|---|
-| GET | `/api/v1/books` | 書籍一覧を取得（keyword・genre_id・page・per_page で検索・絞り込み。1ページ20件） | 200 |
-| GET | `/api/v1/books/{book}` | 書籍詳細を取得（ジャンル・レビューを含む） | 200 |
-| POST | `/api/v1/books` | 書籍を登録（`user_id` が必要） | 201 |
-| PUT | `/api/v1/books/{book}` | 書籍を更新 | 200 |
-| DELETE | `/api/v1/books/{book}` | 書籍を削除（関連データも削除） | 204 |
+読み取り（GET）は認証なしで利用できます。書き込み系（POST / PUT / DELETE）は Laravel Sanctum のトークン認証が必要です。
+
+| メソッド | パス | 概要 | 認証 | 成功時 |
+|---|---|---|---|---|
+| GET | `/api/v1/books` | 書籍一覧を取得（keyword・genre_id・page・per_page で検索・絞り込み。1ページ20件） | 不要 | 200 |
+| GET | `/api/v1/books/{book}` | 書籍詳細を取得（ジャンル・レビューを含む） | 不要 | 200 |
+| POST | `/api/v1/books` | 書籍を登録（登録者はトークンのユーザー。`user_id` は送っても無視） | 必要 | 201 |
+| PUT | `/api/v1/books/{book}` | 書籍を更新（所有者のみ） | 必要 | 200 |
+| DELETE | `/api/v1/books/{book}` | 書籍を削除（所有者のみ。関連データも削除） | 必要 | 204 |
 
 - 存在しないIDは `404`（`{"error": "書籍が見つかりませんでした。"}`）
 - バリデーションエラーは `422`（日本語メッセージ）
+- トークンなしで書き込み系を呼ぶと `401`、他人の書籍の更新・削除は `403`（どちらもLaravel標準のメッセージ）
+
+### APIトークンの発行と使い方
+
+動作確認用のトークンは、ログイン用のAPIではなく、tinker で発行します（山田太郎の例）。
+
+```bash
+sail artisan tinker --execute="echo User::where('email', 'yamada@example.com')->first()->createToken('動作確認用')->plainTextToken;"
+```
+
+表示された文字列を、`Authorization: Bearer <トークン>` ヘッダーに付けてリクエストします。
+
+```bash
+TOKEN='発行したトークン'
+
+curl -X DELETE http://localhost/api/v1/books/1 \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer $TOKEN"
+```
 
 ## テスト・コード整形
 
