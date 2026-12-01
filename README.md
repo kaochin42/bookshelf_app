@@ -233,6 +233,46 @@ sail artisan test --coverage   # カバレッジ付き
 sail bin pint --test           # コード整形チェック
 ```
 
+## 日次バッチ（読書計画の期限切れ化・リマインダー通知）
+
+Console Command `reading-plans:process` を、毎日20時（日本時間）に実行するよう `app/Console/Kernel.php` に登録しています。処理の順番は次のとおりです。
+
+1. 期日を過ぎた進行中の計画を「期限切れ」にする（期日が今日の計画は進行中のまま）
+2. リマインダー通知を送る
+   - 期日の3日前・当日: 進行中の計画が対象
+   - 期日の3日後: 期限切れの計画のみが対象
+
+### 手動で実行する（動作確認用）
+
+```bash
+sail artisan reading-plans:process
+```
+
+実行後に「期限切れにした計画: N件」「送信したリマインダー: N件」が表示されます。通知はブラウザの「通知一覧」（ヘッダーのベルアイコン）で確認できます。
+
+初期データから通知を作り直す場合は、次の順に実行します。
+
+```bash
+sail artisan migrate:fresh --seed
+sail artisan reading-plans:process
+```
+
+### スケジュールの登録を確認する
+
+```bash
+sail artisan schedule:list
+```
+
+これは登録の確認だけで、実行はされません。
+
+### 自動で実行する
+
+本番環境では、サーバー側で `php artisan schedule:run` を毎分呼び出す設定（cron）が必要です。開発環境では、次のコマンドを起動したままにすると、時刻になったタイミングで自動実行されます。
+
+```bash
+sail artisan schedule:work
+```
+
 ## ER図
 
 ```mermaid
