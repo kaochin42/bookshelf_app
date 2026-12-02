@@ -266,34 +266,6 @@ Console Command `reading-plans:process` を、毎日20時（日本時間）に�
    - 期日の3日前・当日: 進行中の計画が対象
    - 期日の3日後: 期限切れの計画のみが対象
 
-## ISBN検索（Google Books API連携）
-
-書籍の登録・編集画面で、13桁のISBNを入力して検索すると、Google Books API から書籍情報を取得して、フォームに自動入力します。通信にはLaravel標準のHTTPクライアントを使っています。
-
-### 設定
-
-接続先URLとタイムアウト（秒）は `.env` で管理しています（`.env.example` に初期値が入っています）。
-
-```
-GOOGLE_BOOKS_API_URL=https://www.googleapis.com/books/v1/volumes
-GOOGLE_BOOKS_TIMEOUT=5
-```
-
-### エンドポイント
-
-`GET /books/isbn/{isbn}`（ログイン必要）
-
-| 状況 | ステータス | レスポンス |
-|---|---|---|
-| 取得成功 | 200 | `title`・`author`・`published_date`・`description`・`image_url` |
-| 13桁の数字でない | 400 | `{"error": "ISBNは13桁の数字で入力してください。"}` |
-| 該当する書籍がない | 404 | `{"error": "該当する書籍が見つかりませんでした。"}` |
-| 通信エラー・タイムアウト・API側の失敗 | 500 | `{"error": "書籍情報の取得中に通信エラーが発生しました。"}` |
-
-### 注意
-
-APIキーなしで利用しているため、Google Books 側の1日あたりの利用上限に達すると、取得できずに500になることがあります（その場合は時間をおいて再度お試しください）。テストでは `Http::fake()` で通信をモック化しているため、上限の影響は受けません。
-
 ### 手動で実行する（動作確認用）
 
 ```bash
@@ -324,6 +296,34 @@ sail artisan schedule:list
 ```bash
 sail artisan schedule:work
 ```
+
+## ISBN検索（Google Books API連携）
+
+書籍の登録・編集画面で、13桁のISBNを入力して検索すると、Google Books API から書籍情報を取得して、フォームに自動入力します。通信にはLaravel標準のHTTPクライアントを使っています。
+
+### 設定
+
+接続先URLとタイムアウト（秒）は `.env` で管理しています（`.env.example` に初期値が入っています）。
+
+```
+GOOGLE_BOOKS_API_URL=https://www.googleapis.com/books/v1/volumes
+GOOGLE_BOOKS_TIMEOUT=5
+```
+
+### エンドポイント
+
+`GET /books/isbn/{isbn}`（ログイン必要）
+
+| 状況 | ステータス | レスポンス |
+|---|---|---|
+| 取得成功 | 200 | `title`・`author`・`published_date`・`description`・`image_url` |
+| 13桁の数字でない | 400 | `{"error": "ISBNは13桁の数字で入力してください。"}` |
+| 該当する書籍がない | 404 | `{"error": "該当する書籍が見つかりませんでした。"}` |
+| 通信エラー・タイムアウト・API側の失敗 | 500 | `{"error": "書籍情報の取得中に通信エラーが発生しました。"}` |
+
+### 注意
+
+APIキーなしで利用しているため、Google Books 側の1日あたりの利用上限に達すると、取得できずに500になることがあります（その場合は時間をおいて再度お試しください）。テストでは `Http::fake()` で通信をモック化しているため、上限の影響は受けません。
 
 ## ER図
 
