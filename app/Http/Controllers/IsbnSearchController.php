@@ -14,14 +14,20 @@ class IsbnSearchController extends Controller
     public function show(string $isbn): JsonResponse
     {
         if (! preg_match('/^\d{13}$/', $isbn)) {
-            return response()->json(['error' => 'ISBNは13桁の数字で入力してください。'], 400);
+            return response()->json(['error' => 'ISBNは13桁で入力してください。'], 400);
         }
 
         try {
             $response = Http::timeout((int) config('services.google_books.timeout'))
-                ->get(config('services.google_books.url'), ['q' => 'isbn:'.$isbn]);
+                ->get(config('services.google_books.url'), $this->buildQuery($isbn));
         } catch (ConnectionException) {
             return $this->communicationError();
+        }
+
+        if ($response->status() === 429) {
+            return response()->json([
+                'error' => 'Google Books API のクォータを超過しました。.env に GOOGLE_BOOKS_API_KEY を設定してください。',
+            ], 429);
         }
 
         if ($response->failed()) {
@@ -31,7 +37,7 @@ class IsbnSearchController extends Controller
         $volumeInfo = $response->json('items.0.volumeInfo');
 
         if ($volumeInfo === null) {
-            return response()->json(['error' => '該当する書籍が見つかりませんでした。'], 404);
+            return response()->json(['error' => '書籍が見つかりませんでした。'], 404);
         }
 
         return response()->json([
@@ -44,11 +50,28 @@ class IsbnSearchController extends Controller
     }
 
     /**
-     * 通信エラー・タイムアウト・API側の失敗は 500 で返す
+     * Google Books へのクエリを作る（.env に APIキーがあるときだけ key を付ける）
+     *
+     * @return array<string, string>
+     */
+    private function buildQuery(string $isbn): array
+    {
+        $query = ['q' => 'isbn:'.$isbn];
+        $apiKey = config('services.google_books.key');
+
+        if (filled($apiKey)) {
+            $query['key'] = $apiKey;
+        }
+
+        return $query;
+    }
+
+    /**
+     * 通信エラー・タイムアウト・API側の失敗（429以外）は 500 で返す
      */
     private function communicationError(): JsonResponse
     {
-        return response()->json(['error' => '書籍情報の取得中に通信エラーが発生しました。'], 500);
+        return response()->json(['error' => 'API通信エラーが発生しました。'], 500);
     }
 
     /**
