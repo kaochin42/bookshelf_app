@@ -269,6 +269,7 @@ class BookApiTest extends TestCase
         ]));
 
         $response->assertForbidden();
+        $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
         $this->assertDatabaseHas('books', ['id' => $book->id, 'title' => '元のタイトル']);
     }
 
@@ -315,6 +316,7 @@ class BookApiTest extends TestCase
         $response = $this->deleteJson('/api/v1/books/'.$book->id);
 
         $response->assertForbidden();
+        $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
         $this->assertDatabaseHas('books', ['id' => $book->id]);
     }
 
