@@ -34,6 +34,7 @@ return [
     'google_books' => [
         'url' => env('GOOGLE_BOOKS_API_URL', 'https://www.googleapis.com/books/v1/volumes'),
         'timeout' => env('GOOGLE_BOOKS_TIMEOUT', 5),
+        'key' => env('GOOGLE_BOOKS_API_KEY'),
     ],
 
 ];

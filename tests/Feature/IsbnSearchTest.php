@@ -121,7 +121,7 @@ class IsbnSearchTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '9780000000000'));
 
         $response->assertNotFound();
-        $response->assertExactJson(['error' => '該当する書籍が見つかりませんでした。']);
+        $response->assertExactJson(['error' => '書籍が見つかりませんでした。']);
     }
 
     /** 13桁でないISBNは、Google Booksを呼ばずに400が返る */
@@ -132,7 +132,7 @@ class IsbnSearchTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '123'));
 
         $response->assertStatus(400);
-        $response->assertExactJson(['error' => 'ISBNは13桁の数字で入力してください。']);
+        $response->assertExactJson(['error' => 'ISBNは13桁で入力してください。']);
         Http::assertNothingSent();
     }
 
@@ -155,17 +155,52 @@ class IsbnSearchTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '9784101010014'));
 
         $response->assertStatus(500);
-        $response->assertExactJson(['error' => '書籍情報の取得中に通信エラーが発生しました。']);
+        $response->assertExactJson(['error' => 'API通信エラーが発生しました。']);
     }
 
-    /** Google Books側が失敗（上限超過の429など）したときは、500が返る */
+    /** Google Books側が失敗（429以外。例: 503）したときは、500が返る */
     public function test_returns_500_when_google_books_responds_with_failure(): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'unavailable'], 503)]);
+
+        $response = $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '9784101010014'));
+
+        $response->assertStatus(500);
+        $response->assertExactJson(['error' => 'API通信エラーが発生しました。']);
+    }
+
+    /** Google Booksの利用上限（429）に当たったときは、429とAPIキー設定の案内が返る */
+    public function test_returns_429_when_google_books_quota_is_exceeded(): void
     {
         Http::fake(['*' => Http::response(['error' => 'quota'], 429)]);
 
         $response = $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '9784101010014'));
 
-        $response->assertStatus(500);
-        $response->assertExactJson(['error' => '書籍情報の取得中に通信エラーが発生しました。']);
+        $response->assertStatus(429);
+        $response->assertExactJson([
+            'error' => 'Google Books API のクォータを超過しました。.env に GOOGLE_BOOKS_API_KEY を設定してください。',
+        ]);
+    }
+
+    /** .env にAPIキーがあるときは、Google Booksへのリクエストにキーが付く */
+    public function test_api_key_is_sent_when_configured(): void
+    {
+        config(['services.google_books.key' => 'test-api-key']);
+        $this->fakeGoogleBooks(['title' => 'テスト']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '9784101010014'));
+
+        Http::assertSent(fn (Request $request): bool => $request['key'] === 'test-api-key');
+    }
+
+    /** APIキーがないときは、リクエストにキーを付けない */
+    public function test_api_key_is_not_sent_when_not_configured(): void
+    {
+        config(['services.google_books.key' => null]);
+        $this->fakeGoogleBooks(['title' => 'テスト']);
+
+        $this->actingAs(User::factory()->create())->getJson(route('books.isbn', '9784101010014'));
+
+        Http::assertSent(fn (Request $request): bool => ! isset($request['key']));
     }
 }
