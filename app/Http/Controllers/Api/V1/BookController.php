@@ -11,6 +11,7 @@ use App\Models\Book;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class BookController extends Controller
 {
@@ -55,8 +56,13 @@ class BookController extends Controller
     {
         $validated = $request->validated();
 
-        $book = $request->user()->books()->create(collect($validated)->except('genres')->all());
-        $book->genres()->sync($validated['genres']);
+        // 書籍の保存とジャンルの紐付けは、両方成功するか両方取り消すかの1セット
+        $book = DB::transaction(function () use ($request, $validated): Book {
+            $book = $request->user()->books()->create(collect($validated)->except('genres')->all());
+            $book->genres()->sync($validated['genres']);
+
+            return $book;
+        });
 
         $book->load('genres')->loadAvg('reviews', 'rating')->loadCount('reviews');
 
@@ -91,8 +97,10 @@ class BookController extends Controller
 
         $validated = $request->validated();
 
-        $book->update(collect($validated)->except('genres')->all());
-        $book->genres()->sync($validated['genres']);
+        DB::transaction(function () use ($book, $validated): void {
+            $book->update(collect($validated)->except('genres')->all());
+            $book->genres()->sync($validated['genres']);
+        });
 
         $book->load('genres')->loadAvg('reviews', 'rating')->loadCount('reviews');
 
