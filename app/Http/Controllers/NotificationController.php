@@ -10,6 +10,9 @@ class NotificationController extends Controller
 {
     /**
      * 通知一覧（認証必須）
+     *
+     * @param  Request  $request  ログイン中のユーザーを含むリクエスト
+     * @return View 通知一覧画面
      */
     public function index(Request $request): View
     {
@@ -20,6 +23,10 @@ class NotificationController extends Controller
 
     /**
      * 通知を既読にする（認証必須）
+     *
+     * @param  Request  $request  ログイン中のユーザーを含むリクエスト
+     * @param  string  $id  既読にする通知のID
+     * @return RedirectResponse 通知一覧へのリダイレクト
      */
     public function read(Request $request, string $id): RedirectResponse
     {

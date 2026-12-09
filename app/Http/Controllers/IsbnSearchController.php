@@ -10,6 +10,9 @@ class IsbnSearchController extends Controller
 {
     /**
      * ISBN から Google Books の書籍情報を取得して JSON で返す（認証必須）
+     *
+     * @param  string  $isbn  検索するISBN-13（13桁の数字）
+     * @return JsonResponse 書籍情報（200）。13桁でなければ400、利用上限は429、該当なしは404、通信エラーは500
      */
     public function show(string $isbn): JsonResponse
     {
@@ -52,7 +55,8 @@ class IsbnSearchController extends Controller
     /**
      * Google Books へのクエリを作る（.env に APIキーがあるときだけ key を付ける）
      *
-     * @return array<string, string>
+     * @param  string  $isbn  検索するISBN-13
+     * @return array<string, string> Google Books へ送るクエリ
      */
     private function buildQuery(string $isbn): array
     {
@@ -68,6 +72,8 @@ class IsbnSearchController extends Controller
 
     /**
      * 通信エラー・タイムアウト・API側の失敗（429以外）は 500 で返す
+     *
+     * @return JsonResponse 通信エラーのメッセージ（500）
      */
     private function communicationError(): JsonResponse
     {
@@ -76,6 +82,9 @@ class IsbnSearchController extends Controller
 
     /**
      * Google Books の出版日は「2012」「2012-06」のような部分日付があるため、Y-m-d にそろえる
+     *
+     * @param  string|null  $publishedDate  Google Books の出版日
+     * @return string|null Y-m-d 形式の出版日（形式が不明なら null）
      */
     private function normalizePublishedDate(?string $publishedDate): ?string
     {
@@ -89,6 +98,9 @@ class IsbnSearchController extends Controller
 
     /**
      * Google Books のサムネイルは http で返ることがあるため https に変換する
+     *
+     * @param  string|null  $imageUrl  Google Books のサムネイルURL
+     * @return string|null https に変換したURL（URLがなければ null）
      */
     private function secureImageUrl(?string $imageUrl): ?string
     {
