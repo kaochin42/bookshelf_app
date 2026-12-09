@@ -12,6 +12,9 @@ class ReportController extends Controller
 {
     /**
      * マイ読書レポートを表示する(認証必須)
+     *
+     * @param  Request  $request  ログイン中のユーザーを含むリクエスト
+     * @return View マイ読書レポート画面
      */
     public function index(Request $request): View
     {
@@ -36,6 +39,9 @@ class ReportController extends Controller
 
     /**
      * 1〜5星ごとのレビュー件数(星の数の昇順、0件の星も含む)
+     *
+     * @param  Collection  $reviews  ログインユーザーのレビュー
+     * @return Collection 星1〜5の件数(5要素)
      */
     private function ratingDistribution(Collection $reviews): Collection
     {
@@ -45,6 +51,9 @@ class ReportController extends Controller
 
     /**
      * 高評価書籍TOP5(4星以上)。同じ書籍は最新のレビューの評価を1回だけ使い(同じ秒ならIDが大きい方を最新とする)、同点は書籍IDの昇順
+     *
+     * @param  Collection  $reviews  ログインユーザーのレビュー
+     * @return Collection 書籍のid・title・author・ratingを持つ配列(最大5件)
      */
     private function topRatedBooks(Collection $reviews): Collection
     {
@@ -65,6 +74,9 @@ class ReportController extends Controller
 
     /**
      * ジャンル別評価傾向TOP5。複数ジャンルの書籍は、付いているすべてのジャンルに数える。同点はジャンルIDの昇順
+     *
+     * @param  Collection  $reviews  ログインユーザーのレビュー
+     * @return Collection ジャンルのid・name・count・average_ratingを持つ配列(最大5件)
      */
     private function genreRatings(Collection $reviews): Collection
     {
